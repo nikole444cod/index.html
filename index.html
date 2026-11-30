@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Christmas Interactive Quiz 🎄</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  :root {
+    --gold: #ffd86b;
+    --deep: #0b1a2b;
+    --red:  #e63946;
+    --green:#2a9d5c;
+    --ice:  #bfe9ff;
+  }
+
+  body {
+    font-family: 'Segoe UI', 'Trebuchet MS', Arial, sans-serif;
+    background:
+      radial-gradient(circle at 15% 15%, rgba(255,255,255,.08), transparent 40%),
+      radial-gradient(circle at 85% 85%, rgba(255,255,255,.06), transparent 45%),
+      linear-gradient(160deg, #07131f 0%, #0b1a2b 40%, #123 100%);
+    color: #eaf4ff;
+    height: 100vh;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* ------- Падающий снег ------- */
+  .snow {
+    position: fixed; inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+  .snow span {
+    position: absolute;
+    top: -10px;
+    color: #fff;
+    opacity: .75;
+    font-size: 14px;
+    animation: fall linear infinite;
+    will-change: transform;
+  }
+  @keyframes fall {
+    to { transform: translateY(110vh) rotate(360deg); }
+  }
+
+  /* ------- Слайды ------- */
+  .slide {
+    display: none;
+    position: relative;
+    z-index: 1;
+    height: 100vh;
+    padding: 60px 70px 110px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    animation: fadeIn .55s ease;
+  }
+  .slide.active { display: flex; }
+  @keyframes fadeIn {
+    from { opacity:0; transform: translateY(26px) scale(.98); }
+    to   { opacity:1; transform: none; }
+  }
+
+  /* ------- Типографика ------- */
+  h1 {
+    font-size: clamp(2.2rem, 4.5vw, 3.6rem);
+    margin-bottom: 22px;
+    background: linear-gradient(90deg, #ffe9a8, #ffd86b, #ffb347, #ffd86b);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: shimmer 4s linear infinite;
+    letter-spacing: 1px;
+  }
+  @keyframes shimmer { to { background-position: 200% center; } }
+
+  h2 {
+    font-size: clamp(1.4rem, 2.6vw, 2.1rem);
+    line-height: 1.35;
+    margin-bottom: 8px;
+    color: #f5f9ff;
+    max-width: 1000px;
+  }
+
+  p {
+    font-size: clamp(1.05rem, 1.7vw, 1.3rem);
+    line-height: 1.7;
+    max-width: 900px;
+    color: #cfe1f4;
+  }
+
+  .highlight { color: var(--gold); font-weight: 600; }
+
+  /* ------- QR блок ------- */
+  .qr-card {
+    display: flex;
+    gap: 40px;
+    align-items: center;
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,216,107,.35);
+    border-radius: 24px;
+    padding: 34px 40px;
+    margin-top: 28px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 20px 60px rgba(0,0,0,.45),
+                0 0 0 1px rgba(255,255,255,.05) inset;
+  }
+  .qr-box {
+    background: #fff;
+    padding: 16px;
+    border-radius: 18px;
+    box-shadow: 0 0 0 6px rgba(255,216,107,.25),
+                0 14px 34px rgba(0,0,0,.45);
+    line-height: 0;
+  }
+  .qr-box img { width: 240px; height: 240px; border-radius: 6px; }
+
+  .qr-text { text-align: left; max-width: 320px; }
+  .qr-text .step {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 1.02rem; color: #dfeaf7;
+    margin-bottom: 14px;
+  }
+  .qr-text .step .num {
+    flex: 0 0 32px;
+    height: 32px; width: 32px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--gold), #ffb347);
+    color: #201500; font-weight: 800;
+    box-shadow: 0 4px 12px rgba(255,179,71,.45);
+  }
+  .link {
+    margin-top: 18px;
+    font-size: .82rem;
+    color: var(--ice);
+    word-break: break-all;
+    opacity: .8;
+  }
+
+  /* ------- Карточка вопроса ------- */
+  .q-card {
+    width: 100%;
+    max-width: 980px;
+    background: rgba(255,255,255,.055);
+    border: 1px solid rgba(191,233,255,.18);
+    border-radius: 26px;
+    padding: 44px 50px 40px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 24px 70px rgba(0,0,0,.5);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .qnum {
+    font-size: .82rem;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 20px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .qnum::before, .qnum::after {
+    content: "";
+    width: 38px; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold));
+  }
+  .qnum::after { background: linear-gradient(90deg, var(--gold), transparent); }
+
+  textarea {
+    width: 100%;
+    min-height: 150px;
+    margin-top: 26px;
+    padding: 20px 22px;
+    font-size: 1.08rem;
+    font-family: inherit;
+    line-height: 1.6;
+    border-radius: 16px;
+    border: 2px solid rgba(255,216,107,.5);
+    background: rgba(9, 20, 33, .75);
+    color: #eaf4ff;
+    resize: vertical;
+    transition: border-color .25s, box-shadow .25s, background .25s;
+  }
+  textarea::placeholder { color: #7f95ad; }
+  textarea:focus {
+    outline: none;
+    border-color: var(--gold);
+    background: rgba(9, 20, 33, .95);
+    box-shadow: 0 0 0 4px rgba(255,216,107,.15);
+  }
+
+  /* ------- Гигантский эмодзи ------- */
+  .big-emoji {
+    font-size: clamp(4rem, 9vw, 6.5rem);
+    margin-bottom: 18px;
+    filter: drop-shadow(0 8px 24px rgba(255,216,107,.35));
+    animation: floaty 3.2s ease-in-out infinite;
+  }
+  @keyframes floaty {
+    0%,100% { transform: translateY(0); }
+    50%     { transform: translateY(-14px); }
+  }
+
+  /* ------- Гирлянда сверху ------- */
+  .garland {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 34px;
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-start;
+    z-index: 50;
+    pointer-events: none;
+  }
+  .garland i {
+    display: block;
+    width: 10px; height: 14px;
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    margin-top: 8px;
+    animation: blink 1.8s ease-in-out infinite;
+  }
+  @keyframes blink {
+    0%,100% { opacity: .35; box-shadow: 0 0 4px currentColor; }
+    50%     { opacity: 1;  box-shadow: 0 0 14px currentColor, 0 0 26px currentColor; }
+  }
+
+  /* ------- Счётчик и навигация ------- */
+  .counter {
+    position: fixed;
+    top: 54px; right: 28px;
+    z-index: 60;
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.12);
+    padding: 9px 18px;
+    border-radius: 999px;
+    font-size: .92rem;
+    letter-spacing: 1px;
+    color: #cfe1f4;
+    backdrop-filter: blur(8px);
+  }
+  .counter b { color: var(--gold); }
+
+  .nav {
+    position: fixed;
+    bottom: 26px;
+    left: 0; right: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 18px;
+    z-index: 100;
+  }
+  button {
+    padding: 13px 30px;
+    border: none;
+    border-radius: 999px;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: .5px;
+    cursor: pointer;
+    transition: transform .18s, box-shadow .25s, opacity .2s;
+  }
+  #prevBtn {
+    background: rgba(255,255,255,.1);
+    color: #eaf4ff;
+    border: 1px solid rgba(255,255,255,.18);
+  }
+  #prevBtn:hover:not(:disabled) { background: rgba(255,255,255,.18); }
+  #nextBtn {
+    background: linear-gradient(135deg, #ffd86b, #ffb347);
+    color: #201500;
+    box-shadow: 0 10px 26px rgba(255,179,71,.35);
+  }
+  #nextBtn:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 14px 34px rgba(255,179,71,.5); }
+  button:disabled { opacity: .35; cursor: not-allowed; }
+
+  /* ------- Тосты ------- */
+  .toast {
+    position: fixed;
+    bottom: 96px; left: 50%;
+    transform: translate(-50%, 20px);
+    background: linear-gradient(135deg, #2a9d5c, #34c06f);
+    color: #fff;
+    padding: 12px 28px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: .95rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .3s, transform .3s;
+    z-index: 90;
+    box-shadow: 0 10px 30px rgba(42,157,92,.4);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ------- Адаптивность ------- */
+  @media (max-width: 820px) {
+    .slide { padding: 50px 26px 110px; }
+    .qr-card { flex-direction: column; padding: 26px; gap: 24px; }
+    .qr-text { text-align: center; }
+    .qr-text .step { justify-content: center; }
+    .q-card { padding: 30px 22px; }
+    .counter { top: 48px; right: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Гирлянда -->
+<div class="garland" id="garland" aria-hidden="true"></div>
+
+<!-- Снег -->
+<div class="snow" id="snow" aria-hidden="true"></div>
+
+<!-- СЛАЙД 0: QR -->
+<section class="slide active">
+  <h1>🎄 Christmas Interactive Quiz 🎄</h1>
+  <p>Scan the QR code with your phone to join the quiz.<br>Let's talk about Christmas traditions together!</p>
+
+  <div class="qr-card">
+    <div class="qr-box">
+      <img id="qrImg" alt="QR code to the quiz">
+    </div>
+    <div class="qr-text">
+      <div class="step"><span class="num">1</span> Open the camera on your phone</div>
+      <div class="step"><span class="num">2</span> Point it at the QR code</div>
+      <div class="step"><span class="num">3</span> Tap the link and start answering</div>
+      <div class="link" id="qrLink"></div>
+    </div>
+  </div>
+</section>
+
+<!-- СЛАЙД 1: Приветствие -->
+<section class="slide">
+  <div class="big-emoji">🎅✨</div>
+  <h1>Welcome, everyone!</h1>
+  <p>Today we're going to talk about <span class="highlight">Christmas</span>,
+     family traditions and letters to Santa Claus.<br><br>
+     Answer honestly — there are no right or wrong answers here! 😉</p>
+</section>
+
+<!-- ВОПРОС 1 -->
+<section class="slide">
+  <div class="q-card">
+    <div class="qnum">Question 1 / 5</div>
+    <h2>Have you ever tried writing a letter to Santa Claus or making a wish list in English?</h2>
+    <textarea placeholder="Type your answer here..."></textarea>
+  </div>
+</section>
+
+<!-- ВОПРОС 2 -->
+<section class="slide">
+  <div class="q-card">
+    <div class="qnum">Question 2 / 5</div>
+    <h2>Would you participate in a school project where you write letters to teenagers in English-speaking countries for Christmas?</h2>
+    <textarea placeholder="Type your answer here..."></textarea>
+  </div>
+</section>
+
+<!-- ВОПРОС 3 -->
+<section class="slide">
+  <div class="q-card">
+    <div class="qnum">Question 3 / 5</div>
+    <h2>When do you usually decorate your house?</h2>
+    <textarea placeholder="Type your answer here..."></textarea>
+  </div>
+</section>
+
+<!-- ВОПРОС 4 -->
+<section class="slide">
+  <div class="q-card">
+    <div class="qnum">Question 4 / 5</div>
+    <h2>What is the most important Christmas tradition in your family?</h2>
+    <textarea placeholder="Type your answer here..."></textarea>
+  </div>
+</section>
+
+<!-- ВОПРОС 5 -->
+<section class="slide">
+  <div class="q-card">
+    <div class="qnum">Question 5 / 5</div>
+    <h2>What is more exciting: giving gifts or receiving them? What would you like to receive for Christmas?</h2>
+    <textarea placeholder="Type your answer here..."></textarea>
+  </div>
+</section>
+
+<!-- ФИНАЛ -->
+<section class="slide">
+  <div class="big-emoji">🎁🎉</div>
+  <h1>Thank you for joining!</h1>
+  <p>Merry Christmas and a Happy New Year! 🎄<br>May all your wishes come true ✨</p>
+</section>
+
+<div class="counter"><b id="cur">1</b> / <span id="total">8</span></div>
+
+<div class="nav">
+  <button id="prevBtn" disabled>← Back</button>
+  <button id="nextBtn">Next →</button>
+</div>
+
+<div class="toast" id="toast">Answer saved ✓</div>
+
+<script>
+  /* ---------- QR ---------- */
+  const QUIZ_URL = "https://docs.google.com/forms/d/e/1FAIpQLScBOHx0Pee4ZO4EKeVdYZ7RPQdLP5tKAGnD4hGaSp5O4hZIYw/viewform?usp=publish-editor";
+
+  document.getElementById('qrImg').src =
+    "https://api.qrserver.com/v1/create-qr-code/?size=480x480&data=" + encodeURIComponent(QUIZ_URL);
+  document.getElementById('qrLink').textContent = QUIZ_URL;
+
+  /* ---------- Слайды ---------- */
+  const slides  = document.querySelectorAll('.slide');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const cur     = document.getElementById('cur');
+  let idx = 0;
+
+  document.getElementById('total').textContent = slides.length;
+
+  function show(i){
+    slides[idx].classList.remove('active');
+    idx = Math.max(0, Math.min(i, slides.length - 1));
+    slides[idx].classList.add('active');
+    prevBtn.disabled = idx === 0;
+    nextBtn.disabled = idx === slides.length - 1;
+    cur.textContent = idx + 1;
+  }
+
+  /* ---------- Сохранение ответов ---------- */
+  slides.forEach((s, i) => {
+    const ta = s.querySelector('textarea');
+    if (!ta) return;
+    ta.value = localStorage.getItem('answer_' + i) || '';
+    ta.addEventListener('input', () => {
+      localStorage.setItem('answer_' + i, ta.value);
+    });
+  });
+
+  /* ---------- Навигация ---------- */
+  nextBtn.addEventListener('click', () => {
+    const toast = document.getElementById('toast');
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 900);
+    show(idx + 1);
+  });
+  prevBtn.addEventListener('click', () => show(idx - 1));
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ') {
+      e.preventDefault();
+      if (idx < slides.length - 1) show(idx + 1);
+    }
+    if (e.key === 'ArrowLeft' && idx > 0) show(idx - 1);
+  });
+
+  /* ---------- Снежинки ---------- */
+  const snow = document.getElementById('snow');
+  const flakes = ['❄','❅','❆','•','*'];
+  for (let i = 0; i < 45; i++) {
+    const s = document.createElement('span');
+    s.textContent = flakes[Math.floor(Math.random() * flakes.length)];
+    s.style.left = Math.random() * 100 + 'vw';
+    s.style.fontSize = (8 + Math.random() * 18) + 'px';
+    s.style.animationDuration = (6 + Math.random() * 10) + 's';
+    s.style.animationDelay = (-Math.random() * 12) + 's';
+    s.style.opacity = 0.3 + Math.random() * 0.6;
+    snow.appendChild(s);
+  }
+
+  /* ---------- Гирлянда ---------- */
+  const garland = document.getElementById('garland');
+  const colors = ['#ff4d4d','#ffd86b','#4dd2ff','#7bff9b','#ff8ad6'];
+  for (let i = 0; i < 26; i++) {
+    const bulb = document.createElement('i');
+    const c = colors[i % colors.length];
+    bulb.style.background = c;
+    bulb.style.color = c;
+    bulb.style.animationDelay = (Math.random() * 1.8) + 's';
+    garland.appendChild(bulb);
+  }
+</script>
+</body>
+</html>
